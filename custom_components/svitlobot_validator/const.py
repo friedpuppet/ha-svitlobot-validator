@@ -16,6 +16,9 @@ CONF_FRESH_SECONDS = "fresh_seconds"
 DEFAULT_VOLTAGE_MIN = 170
 DEFAULT_VOLTAGE_MAX = 280
 DEFAULT_FRESH_SECONDS = 60
+# A reading below this is no grid, the same as a silent meter: it may report a few volts once as it loses power
+# (19 V on 2026-12-04, then unavailable).
+NO_GRID_VOLTAGE = 100
 
 # Posts older than this (HA was down, backlog after a restart) are not checked:
 # the sensors would describe a different moment.

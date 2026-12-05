@@ -40,7 +40,10 @@ is mains-powered, but ZHA marks such devices unavailable only after ~2 h, so "me
 
 ## Status
 
-- Code and tests are done (`uv run pytest -q`). Version **0.3.3** (docs/strings only; 0.3.2's behaviour): if the grid is back and in range for 10 min
+- Code and tests are done (`uv run pytest -q`). Version **0.3.4** (2026-12-05, the user's call): a meter reading below
+  100 V (`NO_GRID_VOLTAGE`) counts as no grid, like a silent meter, in the verdict, the watch and the history. On
+  2026-12-04 07:44 Kyiv the meter sent 19 V once as it lost power, then went unavailable; Svitlobot's post got
+  «⚡ Мережа є, але її параметри поза нормою… 19 В». 0.3.3 was docs/strings only; 0.3.2's behaviour: if the grid is back and in range for 10 min
   (`RESTORE_WAIT`) during a brownout/outage watch and Svitlobot hasn't posted «з'явилося», «✅ Мережа повернулась…» goes to
   the channel plus a private note (pinger state); with option `grid_entity` (live: `binary_sensor.e_elektrika`) off,
   only a private note «…інвертор мережу не приймає» (store keys `back_since`, `inverter_note_sent`). v0.3.1: the false alarm is watched too (store key
@@ -85,6 +88,11 @@ is mains-powered, but ZHA marks such devices unavailable only after ~2 h, so "me
     `check` (→ `false_alarm`) posted there.
 - Repo: **friedpuppet/ha-svitlobot-validator** (public, for the Marketplace only; same "personal project" rules and PAT
   `~/.config/github/token-grid-load-shedding` as `../grid-load-shedding/AGENTS.md`).
+
+- **Not doing (2026-12-01, the user's call)**: no watch after `confirmed`, no standalone "voltage out of range"
+  alerts. The bot is about whether the grid is there, not its quality. False alarms have mostly stopped since the
+  pinger rework. Case: after the 13:21 UTC outage the grid came back at 15:51; from ~16:34 it ran at 250–256 V, the
+  flat went dark and Svitlobot stayed silent, so the validator posted nothing.
 
 ## Dev
 

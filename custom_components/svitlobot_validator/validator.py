@@ -15,6 +15,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    NO_GRID_VOLTAGE,
     VERDICT_BACK_TO_NORMAL,
     VERDICT_CONFIRMED,
     VERDICT_FALSE_ALARM,
@@ -80,10 +81,16 @@ def _float(value: str) -> float | None:
         return None
 
 
+def _reading(value: str) -> float | None:
+    """A meter reading in volts; ``None`` if there is none, or it is below ``NO_GRID_VOLTAGE`` (no grid)."""
+    volts = _float(value)
+    return volts if volts is not None and volts >= NO_GRID_VOLTAGE else None
+
+
 def meter_history(hass: HomeAssistant, entity_id: str, start: datetime, end: datetime) -> list[Reading]:
     """The meter's readings from the recorder (runs in the recorder's executor)."""
     states = history.state_changes_during_period(hass, start, end, entity_id, no_attributes=True)
-    return [(state.last_changed, _float(state.state)) for state in states.get(entity_id, [])]
+    return [(state.last_changed, _reading(state.state)) for state in states.get(entity_id, [])]
 
 
 def _span(values: list[float]) -> str:
@@ -228,7 +235,7 @@ class Validator:
         state = self.hass.states.get(self._voltage_entity)
         if state is None:
             return None
-        value = _float(state.state)
+        value = _reading(state.state)
         if value is None:
             return None
         age = (dt_util.utcnow() - state.last_reported).total_seconds()
@@ -249,8 +256,10 @@ class Validator:
     def _last_reading_time(self) -> datetime:
         """When the meter last reported (it may already be ``unavailable``)."""
         state = self.hass.states.get(self._voltage_entity)
-        if state is not None and _float(state.state) is not None:
+        if state is not None and _reading(state.state) is not None:
             return state.last_reported
+        if state is not None and _float(state.state) is not None:
+            return state.last_changed  # a no-grid reading: the grid went when it first showed
         return dt_util.utcnow()
 
     async def _watch_check(self, _now: datetime) -> None:

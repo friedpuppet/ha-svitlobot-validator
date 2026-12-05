@@ -249,6 +249,20 @@ async def test_real_outage_is_silent(hass: HomeAssistant, bot, freezer) -> None:
     assert hass.states.get(VERDICT).state == "confirmed"
 
 
+async def test_meter_at_a_few_volts_is_no_grid(hass: HomeAssistant, bot) -> None:
+    """2026-12-04: the meter sent 19 V once as it lost power, then went unavailable."""
+    hass.states.async_set(VOLTAGE, "230")
+    await async_wait_recording_done(hass)
+    await setup_entry(hass, make_entry())
+    hass.states.async_set(VOLTAGE, "19")
+    await async_wait_recording_done(hass)
+
+    await bot.feed(hass, [channel_post(OUTAGE)])
+
+    assert bot.sent == []
+    assert hass.states.get(VERDICT).state == "confirmed"
+
+
 async def tick(hass: HomeAssistant, freezer, seconds: float) -> None:
     """Let time pass and run the watch's timer."""
     freezer.tick(timedelta(seconds=seconds))
@@ -289,6 +303,21 @@ async def test_brownout_turning_into_outage_is_posted_once(hass: HomeAssistant, 
     await bot.feed(hass, [channel_post(RESTORED)])
     assert len(bot.sent) == 2
     assert hass.states.get(VERDICT).attributes["outage_since"] is None
+
+
+async def test_brownout_then_a_few_volts_is_an_outage(hass: HomeAssistant, bot, freezer) -> None:
+    hass.states.async_set(VOLTAGE, "150")
+    await setup_entry(hass, make_entry())
+    await bot.feed(hass, [channel_post(OUTAGE)])
+    await tick(hass, freezer, 30)
+
+    hass.states.async_set(VOLTAGE, "19")
+    lost = hhmm()
+    await tick(hass, freezer, 30)
+
+    assert len(bot.sent) == 2
+    assert bot.sent[1][1].startswith(f"🔴 Мережа зникла о {lost}.")
+    assert "150 В." in bot.sent[1][1] and "19" not in bot.sent[1][1].split("\n")[1]
 
 
 async def test_outage_then_back_out_of_range(hass: HomeAssistant, bot, freezer) -> None:

@@ -20,7 +20,10 @@ inverter problem isn't a grid problem. It is used, optionally, only when the gri
 |---|---|---|
 | alive, voltage in range | "⚠️ Мережа є: 220 В. Повідомлення Світлобота, ймовірно, помилкове." | "🔧 Світлобот написав «Світло зникло», але лічильник перед інвертором показує 220 В. Ймовірно, збій у вас." + the pinger's state |
 | alive, voltage out of range | "⚡ Мережа є, але її параметри поза нормою." + "Напруга 145 В — нижча/вища за допустиму." + "Від 14:12 напруга коливається в межах 140–166 В." | — |
-| silent | nothing (a real outage) | — |
+| silent, or below 100 V | nothing (a real outage) | — |
+
+A reading below 100 V counts as no grid, everywhere (the verdict, the watch, the history): the meter may send a
+few volts once as it loses power.
 
 "Alive, voltage in range" looks back first: if the meter was out of range at any point since the time in
 Svitlobot's post («🔴 **09:09** Світло зникло», a minute early, at most 30 minutes back), it's a brownout that has
